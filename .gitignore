@@ -1,0 +1,70 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets and environment variables
+.env
+.env.*
+!.env.example
+secrets/
+*service-account*.json
+*credentials*.json
+
+# Generated audio and temporary files
+static/twilio_audio/
+*.mp3
+*.wav
+*.log
+temp/
+tmp/
+
+# OS files
+.DS_Store
+
+# Large model files
+*.bin
+*.pt
+*.onnx
+
+# Local TTS model downloads (not used in the current Sarvam demo)
+mithi-v1-flash/
+mithi-v2-flash/
+*.safetensors
+*.npy
+
+# Generated audio and media
+*.wav
+*.mp3
+*.mp4
+
+# Python cache
+__pycache__/
+
+# Credentials
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+
+# Generated Twilio audio
+static/twilio_audio/
+
+# Local test audio
+*_test.wav
+*_test.mp3
+devi_sarvam_*.wav
+
+# Local model files
+mithi-v1-flash/
+mithi-v2-flash/
+*.safetensors
+*.npy
+
+# Python cache and OS files
+__pycache__/
+.DS_Store

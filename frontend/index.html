@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEVI — Voice-First Healthcare Guidance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== WELCOME SCREEN ==================== -->
+    <section id="welcome-view" class="welcome-view" aria-labelledby="welcome-headline">
+      <header class="welcome-topbar">
+        <div class="brand-lockup">
+          <span class="brand-pulse" aria-hidden="true"></span>
+          <div class="brand-text">
+            <span class="brand-wordmark">DEVI</span>
+            <span class="brand-subtitle">DIGITAL EMPOWERMENT AND VOICE-BASED INTERVENTION</span>
+          </div>
+        </div>
+        <div class="health-pill" id="welcome-health-pill" aria-live="polite">
+          <span class="health-dot"></span>
+          <span class="health-label">Connecting…</span>
+        </div>
+      </header>
+
+      <main class="welcome-main">
+        <div class="welcome-hero">
+          <p class="eyebrow">Multilingual Voice Healthcare Support</p>
+          <h1 id="welcome-headline" class="welcome-headline">
+            Healthcare guidance, just a conversation away.
+          </h1>
+          <p class="welcome-description">
+            Speak naturally in English or Kannada. DEVI listens with empathy, understands your
+            health query, and responds in a warm, clear human voice — designed to guide patients
+            step by step without barriers.
+          </p>
+
+          <div class="welcome-controls">
+            <div class="language-selector" role="group" aria-label="Select conversation language">
+              <button
+                type="button"
+                class="lang-btn is-active"
+                data-lang="en"
+                aria-pressed="true"
+              >
+                English
+              </button>
+              <button
+                type="button"
+                class="lang-btn"
+                data-lang="kn"
+                lang="kn"
+                aria-pressed="false"
+              >
+                ಕನ್ನಡ
+              </button>
+            </div>
+
+            <button type="button" id="start-conversation-btn" class="primary-cta">
+              <span>Start a conversation</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <aside class="disclaimer-panel" aria-label="Hackathon demonstration notice">
+          <div class="disclaimer-header">
+            <span class="disclaimer-marker" aria-hidden="true"></span>
+            <h2 class="disclaimer-title">DEMONSTRATION INTERFACE</h2>
+          </div>
+          <p>
+            This browser-based experience has been developed solely for hackathon demonstration
+            and visualisation purposes.
+          </p>
+          <p>
+            <strong>            DEVI is fundamentally designed as a phone-based, voice-first healthcare support
+            system. Its intended primary interface is a regular telephone call, allowing patients
+            to access support without requiring a smartphone, mobile application or internet
+            connectivity.
+</strong>
+          </p>
+          <p>
+            This web interface demonstrates DEVI's conversational capabilities and is not the
+            intended end-user interface.
+          </p>
+        </aside>
+      </main>
+    </section>
+
+    <!-- ==================== MAIN VOICE INTERFACE ==================== -->
+    <section id="voice-view" class="voice-view is-hidden" aria-label="DEVI Voice Conversation">
+      <header class="voice-topbar">
+        <button type="button" id="back-to-welcome-btn" class="brand-back-btn" title="Return to overview">
+          <span class="brand-pulse" aria-hidden="true"></span>
+          <span class="brand-wordmark">DEVI</span>
+          <span class="demo-chip">DEMO</span>
+        </button>
+
+        <div class="topbar-actions">
+          <div class="language-selector compact" role="group" aria-label="Conversation language">
+            <button
+              type="button"
+              class="lang-btn is-active"
+              data-lang="en"
+              aria-pressed="true"
+            >
+              English
+            </button>
+            <button
+              type="button"
+              class="lang-btn"
+              data-lang="kn"
+              lang="kn"
+              aria-pressed="false"
+            >
+              ಕನ್ನಡ
+            </button>
+          </div>
+
+          <button type="button" id="new-session-btn" class="subtle-btn" title="Start a fresh conversation session">
+            New session
+          </button>
+
+          <div class="health-pill" id="voice-health-pill" aria-live="polite">
+            <span class="health-dot"></span>
+            <span class="health-label">Ready</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="voice-main">
+        <!-- WAVEFORM CENTERPIECE -->
+        <section class="waveform-stage" data-state="idle" aria-live="polite">
+          <div class="stage-meta">
+            <div class="state-indicator" id="state-indicator">
+              <span class="state-dot"></span>
+              <span id="state-label">DEVI is ready</span>
+            </div>
+            <div class="recording-timer is-hidden" id="recording-timer" aria-label="Recording duration">
+              <span class="rec-dot" aria-hidden="true"></span>
+              <span id="recording-duration">00:00</span>
+            </div>
+          </div>
+
+          <div class="waveform-canvas-wrap">
+            <canvas id="waveform-canvas" aria-hidden="true"></canvas>
+          </div>
+
+          <div class="mic-dock">
+            <button
+              type="button"
+              id="mic-btn"
+              class="mic-button"
+              aria-label="Tap the microphone to start speaking"
+            >
+              <span class="mic-halo" aria-hidden="true"></span>
+              <span class="mic-icon-mic" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+              </span>
+              <span class="mic-icon-stop" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="6" width="12" height="12" rx="3" />
+                </svg>
+              </span>
+            </button>
+
+            <p id="mic-instruction" class="mic-instruction">
+              Tap the microphone and speak naturally.
+            </p>
+
+            <div id="error-banner" class="error-banner is-hidden" role="alert">
+              <span id="error-message"></span>
+              <button type="button" id="dismiss-error-btn" class="error-dismiss">Dismiss</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- CONVERSATION TIMELINE (SECONDARY) -->
+        <section class="conversation-section" aria-label="Conversation transcript">
+          <div class="conversation-header">
+            <div>
+              <h2 class="conversation-title">Conversation</h2>
+              <p class="session-meta">
+                Session <span id="session-id-display"></span>
+              </p>
+            </div>
+
+            <div class="secondary-tools">
+              <button type="button" id="toggle-tools-btn" class="text-link-btn" aria-expanded="false">
+                Text &amp; audio file testing
+              </button>
+            </div>
+          </div>
+
+          <!-- Collapsible Secondary Testing Controls -->
+          <div id="secondary-panel" class="secondary-panel is-hidden">
+            <form id="text-chat-form" class="text-chat-form">
+              <label for="text-chat-input" class="sr-only">Type a message to DEVI</label>
+              <input
+                id="text-chat-input"
+                type="text"
+                placeholder="Type a message to test text + Sarvam speech…"
+                autocomplete="off"
+              />
+              <button type="submit" id="text-send-btn" class="secondary-submit-btn">Send</button>
+            </form>
+
+            <div class="upload-row">
+              <label for="audio-file-input" class="upload-label">
+                <span>Or upload an audio clip (.mp3, .wav) to <code>/voice-reply</code></span>
+                <input id="audio-file-input" type="file" accept="audio/*" />
+              </label>
+            </div>
+          </div>
+
+          <div id="timeline-empty" class="timeline-empty">
+            Your voice conversation will appear here with recognised speech, DEVI's guidance, and audio replay.
+          </div>
+
+          <ol id="conversation-timeline" class="conversation-timeline"></ol>
+        </section>
+      </main>
+
+      <!-- Persistent hidden audio element wired to Web Audio AnalyserNode for real-time playback visualisation -->
+      <audio id="devi-audio-player" preload="auto"></audio>
+    </section>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
