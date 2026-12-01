@@ -175,7 +175,7 @@
               <input
                 id="diag-patient-search"
                 type="text"
-                placeholder="Enter Patient ID (e.g. DEVI-1001)"
+                placeholder="Enter Patient ID (e.g. 1001)"
                 autocomplete="off"
                 required
               />
@@ -183,9 +183,9 @@
             </form>
             <div class="quick-id-chips" aria-label="Synthetic demonstration patient IDs">
               <span>Demo IDs:</span>
-              <button type="button" class="chip-btn" data-diag-pid="DEVI-1001">DEVI-1001</button>
-              <button type="button" class="chip-btn" data-diag-pid="DEVI-1002">DEVI-1002</button>
-              <button type="button" class="chip-btn" data-diag-pid="DEVI-1004">DEVI-1004</button>
+              <button type="button" class="chip-btn" data-diag-pid="1001">1001</button>
+              <button type="button" class="chip-btn" data-diag-pid="1002">1002</button>
+              <button type="button" class="chip-btn" data-diag-pid="1004">1004</button>
             </div>
             <div id="diag-search-error" class="alert alert-error is-hidden" role="alert"></div>
           </div>
@@ -371,7 +371,7 @@
             <input
               id="doc-search-input"
               type="search"
-              placeholder="e.g. DEVI-1001 or Lakshmi"
+              placeholder="e.g. 1001 or Lakshmi"
               autocomplete="off"
             />
           </div>
@@ -541,7 +541,7 @@
       <div class="form-row-2">
         <div class="form-field">
           <label for="reg-patient-id">Unique Patient ID</label>
-          <input id="reg-patient-id" required placeholder="e.g. DEVI-1007" pattern="^DEVI-[A-Za-z0-9_-]{3,20}$" />
+          <input id="reg-patient-id" required placeholder="e.g. 1007" pattern="[0-9]{4}" inputmode="numeric" minlength="4" maxlength="4" />
         </div>
         <div class="form-field">
           <label for="reg-patient-name">Patient Name (Synthetic)</label>

@@ -12,7 +12,7 @@ from app.models import CallSession, Patient
 
 MAX_VERIFICATION_ATTEMPTS = 3
 
-PATIENT_ID_REGEX = re.compile(r"\bDEVI[-_\s]?(\d{3,6})\b", re.IGNORECASE)
+PATIENT_ID_REGEX = re.compile(r"\b(?:DEVI[-_\s]?)?(\d{4})\b", re.IGNORECASE)
 PHONE_REGEX = re.compile(r"(?:\+?91[\s-]?)?([6-9]\d{9})\b")
 FOUR_DIGIT_CODE_REGEX = re.compile(r"\b(\d{4})\b")
 
@@ -132,9 +132,44 @@ def get_or_create_call_session(
 
 
 def _extract_patient_id(text: str) -> str | None:
-    match = PATIENT_ID_REGEX.search(text)
+    # Accept IDs transcribed as digits or separated by hyphens/spaces.
+    compact_digits = re.sub(r"(?<!\d)(\d)[\s-]+(\d)[\s-]+(\d)[\s-]+(\d)(?!\d)", r"\1\2\3\4", text or "")
+    match = PATIENT_ID_REGEX.search(compact_digits)
     if match:
-        return f"DEVI-{match.group(1)}"
+        return match.group(1)
+
+    # Accept transcripts such as "one zero zero one".
+    words = re.findall(r"[a-z]+", (text or "").lower())
+    digit_words = {
+        "zero": "0", "oh": "0", "o": "0",
+        "one": "1", "two": "2", "three": "3",
+        "four": "4", "five": "5", "six": "6",
+        "seven": "7", "eight": "8", "nine": "9",
+    }
+
+    for index in range(len(words) - 3):
+        group = words[index:index + 4]
+        if all(word in digit_words for word in group):
+            return "".join(digit_words[word] for word in group)
+
+    # Accept transcripts such as "one thousand and one".
+    number_words = {
+        "zero": 0, "one": 1, "two": 2, "three": 3,
+        "four": 4, "five": 5, "six": 6,
+        "seven": 7, "eight": 8, "nine": 9,
+    }
+
+    for index in range(len(words) - 2):
+        group = words[index:index + 5]
+        if group and group[0] in number_words:
+            if "thousand" in group and number_words[group[0]] == 1:
+                remainder = [
+                    word for word in group[group.index("thousand") + 1:]
+                    if word != "and"
+                ]
+                if len(remainder) == 1 and remainder[0] in number_words:
+                    return f"100{number_words[remainder[0]]}"
+
     return None
 
 
@@ -147,9 +182,45 @@ def _extract_phone(text: str) -> str | None:
 
 
 def _extract_verification_codes(text: str) -> list[str]:
-    return FOUR_DIGIT_CODE_REGEX.findall(text)
+    text = text or ""
+    codes = set(FOUR_DIGIT_CODE_REGEX.findall(text))
 
+    # Handle separated numeric digits: 1-1-2-2 or 1 1 2 2
+    compact = re.sub(
+        r"(?<!\d)(\d)[\s,.-]+(\d)[\s,.-]+(\d)[\s,.-]+(\d)(?!\d)",
+        r"\1\2\3\4",
+        text,
+    )
+    codes.update(FOUR_DIGIT_CODE_REGEX.findall(compact))
 
+    digit_words = {
+        # English
+        "zero": "0", "oh": "0", "one": "1", "two": "2",
+        "three": "3", "four": "4", "five": "5", "six": "6",
+        "seven": "7", "eight": "8", "nine": "9",
+
+        # Kannada script
+        "ಸೊನ್ನೆ": "0", "ಶೂನ್ಯ": "0", "ಒಂದು": "1",
+        "ಎರಡು": "2", "ಮೂರು": "3", "ನಾಲ್ಕು": "4",
+        "ಐದು": "5", "ಆರು": "6", "ಏಳು": "7",
+        "ಎಂಟು": "8", "ಒಂಬತ್ತು": "9",
+
+        # Kannada transliteration
+        "sonne": "0", "shoonya": "0", "ondu": "1",
+        "eradu": "2", "mooru": "3", "naalku": "4",
+        "nalku": "4", "aidu": "5", "aivu": "5",
+        "aaru": "6", "elu": "7", "eelu": "7",
+        "entu": "8", "ombattu": "9",
+    }
+
+    tokens = re.findall(r"[a-z]+|[\u0C80-\u0CFF]+|\d+", text.lower())
+
+    for i in range(len(tokens) - 3):
+        group = tokens[i:i + 4]
+        if all(token in digit_words for token in group):
+            codes.add("".join(digit_words[token] for token in group))
+
+    return sorted(codes)
 def _detect_personal_intent(text: str) -> str | None:
     lowered = text.lower()
     if any(k in lowered for k in FORGOT_ID_KEYWORDS):
@@ -337,7 +408,13 @@ def process_conversational_turn(
     session = get_or_create_call_session(db, session_id, language=language, caller_phone=caller_phone)
     lang = session.language
 
-    extracted_pid = _extract_patient_id(text)
+    # A four-digit number is an ID only when DEVI has asked for the Patient ID.
+    # This prevents a spoken PIN from being mistaken for a patient ID.
+    extracted_pid = (
+        _extract_patient_id(text)
+        if session.awaiting_field == "patient_id"
+        else None
+    )
     extracted_phone = _extract_phone(text)
     extracted_codes = _extract_verification_codes(text)
     detected_intent = _detect_personal_intent(text)
@@ -555,9 +632,9 @@ def process_conversational_turn(
         db.commit()
         reply = (
             "ನಿಮ್ಮ ವರದಿ ಅಥವಾ ರೆಫರಲ್ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಲು, ದಯವಿಟ್ಟು ನಿಮ್ಮ ರೋಗಿ ಐಡಿ "
-            "(ಉದಾಹರಣೆಗೆ DEVI-1001) ಅಥವಾ ನೋಂದಾಯಿತ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ತಿಳಿಸಿ."
+            "(ಉದಾಹರಣೆಗೆ 1001) ಅಥವಾ ನೋಂದಾಯಿತ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ತಿಳಿಸಿ."
             if lang == "kn"
-            else "To check your personal report or referral status, please share your Patient ID such as DEVI-1001, or tell me your registered mobile number."
+            else "To check your personal report or referral status, please share your Patient ID such as 1001, or tell me your registered mobile number."
         )
         return {
             "devi_response": reply,
@@ -569,8 +646,19 @@ def process_conversational_turn(
     if dialogflow_fn is not None:
         try:
             df_result = dialogflow_fn(text, session_id, lang)
+            df_reply = df_result.get("devi_response") or _general_guidance_fallback(lang)
+            df_intent = str(df_result.get("intent") or "").lower()
+
+            # Remember that DEVI is waiting for the Patient ID after its welcome prompt.
+            if "welcome" in df_intent or (
+                "patient id" in df_reply.lower()
+                and any(word in df_reply.lower() for word in ("know", "share", "tell"))
+            ):
+                session.awaiting_field = "patient_id"
+                db.commit()
+
             return {
-                "devi_response": df_result.get("devi_response") or _general_guidance_fallback(lang),
+                "devi_response": df_reply,
                 "intent": df_result.get("intent"),
                 "verified": session.verified,
             }

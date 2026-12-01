@@ -21,7 +21,7 @@ The primary interface for patients is a **telephone call** (accessible on ordina
 One unified web application with **two role-based logins** backed by the same FastAPI server and patient database:
 
 - **Diagnostic Staff Login (`diagnostic` role)**
-  - Search patients by unique Patient ID (`DEVI-1001`, etc.)
+  - Search patients by unique Patient ID (`1001`, etc.)
   - View **minimum** patient identity details only (doctor clinical notes and private details are restricted)
   - Upload PDF, PNG, JPG, or JPEG diagnostic reports (validated by extension, MIME type, magic bytes, and size limit)
   - Link reports to the Patient ID, record report type/metadata, and view upload confirmation and history
@@ -186,12 +186,12 @@ All seeded records are **synthetic demonstration data only** (no real patient in
 | Doctor / Hospital Staff | `dr.kavya` | `DEMO_DOCTOR_PASSWORD` in `.env` (`.env.example`: `DeviDoc!Demo2026`) |
 
 Sample synthetic patients seeded for testing voice verification & portal workflows:
-- `DEVI-1001` — Lakshmi Devi (Demo), Kannada (`kn`), Phone `+919000001001`, PIN `1122`, Birth Year `1978`, Status: `Awaiting diagnostic report`
-- `DEVI-1002` — Meenakshi Gowda (Demo), English (`en`), Phone `+919000001002`, PIN `2233`, Birth Year `1982`, Status: `Report available` (sample PDF pre-linked)
-- `DEVI-1003` — Kavitha Rao (Demo), Kannada (`kn`), Phone `+919000001003`, PIN `3344`, Birth Year `1975`, Status: `Appointment scheduled`
-- `DEVI-1004` — Shanthamma Patil (Demo), Kannada (`kn`), Phone `+919000001004`, PIN `4455`, Birth Year `1969`, Status: `Referred`
-- `DEVI-1005` — Radha Nair (Demo), English (`en`), Phone `+919000001005`, PIN `5566`, Birth Year `1986`, Status: `Patient arrived`
-- `DEVI-1006` — Parvati Shetty (Demo), Kannada (`kn`), Phone `+919000001006`, PIN `6677`, Birth Year `1973`, Status: `Follow-up required`
+- `1001` — Lakshmi Devi (Demo), Kannada (`kn`), Phone `+919000001001`, PIN `1122`, Birth Year `1978`, Status: `Awaiting diagnostic report`
+- `1002` — Meenakshi Gowda (Demo), English (`en`), Phone `+919000001002`, PIN `2233`, Birth Year `1982`, Status: `Report available` (sample PDF pre-linked)
+- `1003` — Kavitha Rao (Demo), Kannada (`kn`), Phone `+919000001003`, PIN `3344`, Birth Year `1975`, Status: `Appointment scheduled`
+- `1004` — Shanthamma Patil (Demo), Kannada (`kn`), Phone `+919000001004`, PIN `4455`, Birth Year `1969`, Status: `Referred`
+- `1005` — Radha Nair (Demo), English (`en`), Phone `+919000001005`, PIN `5566`, Birth Year `1986`, Status: `Patient arrived`
+- `1006` — Parvati Shetty (Demo), Kannada (`kn`), Phone `+919000001006`, PIN `6677`, Birth Year `1973`, Status: `Follow-up required`
 
 ---
 

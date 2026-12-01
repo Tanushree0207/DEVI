@@ -137,7 +137,7 @@ def seed_demo_data(db: Session) -> None:
     today = date.today()
     demo_patients = [
         {
-            "patient_id": "DEVI-1001",
+            "patient_id": "1001",
             "patient_name": "Lakshmi Devi (Demo)",
             "phone_number": "+919000001001",
             "birth_year": 1978,
@@ -157,7 +157,7 @@ def seed_demo_data(db: Session) -> None:
             "clinical_notes": "Synthetic demo case: VIA screening positive at PHC; awaiting cytology upload.",
         },
         {
-            "patient_id": "DEVI-1002",
+            "patient_id": "1002",
             "patient_name": "Meenakshi Gowda (Demo)",
             "phone_number": "+919000001002",
             "birth_year": 1982,
@@ -177,7 +177,7 @@ def seed_demo_data(db: Session) -> None:
             "clinical_notes": "Synthetic demo case: Cytology report uploaded; ready for clinician appointment review.",
         },
         {
-            "patient_id": "DEVI-1003",
+            "patient_id": "1003",
             "patient_name": "Kavitha Rao (Demo)",
             "phone_number": "+919000001003",
             "birth_year": 1975,
@@ -197,7 +197,7 @@ def seed_demo_data(db: Session) -> None:
             "clinical_notes": "Synthetic demo case: Colposcopy appointment confirmed at Gynecology OPD.",
         },
         {
-            "patient_id": "DEVI-1004",
+            "patient_id": "1004",
             "patient_name": "Shanthamma Patil (Demo)",
             "phone_number": "+919000001004",
             "birth_year": 1969,
@@ -217,7 +217,7 @@ def seed_demo_data(db: Session) -> None:
             "clinical_notes": "Synthetic demo case: Newly referred after primary screening; diagnostic visit pending.",
         },
         {
-            "patient_id": "DEVI-1005",
+            "patient_id": "1005",
             "patient_name": "Radha Nair (Demo)",
             "phone_number": "+919000001005",
             "birth_year": 1986,
@@ -237,7 +237,7 @@ def seed_demo_data(db: Session) -> None:
             "clinical_notes": "Synthetic demo case: Patient checked in at receiving hospital OPD.",
         },
         {
-            "patient_id": "DEVI-1006",
+            "patient_id": "1006",
             "patient_name": "Parvati Shetty (Demo)",
             "phone_number": "+919000001006",
             "birth_year": 1973,
@@ -286,11 +286,11 @@ def seed_demo_data(db: Session) -> None:
 
     db.flush()
 
-    # 3. Seed sample diagnostic report files for DEVI-1002, DEVI-1003, DEVI-1006 if none exist
+    # 3. Seed sample diagnostic report files for 1002, 1003, 1006 if none exist
     sample_reports = [
-        ("DEVI-1002", "Pap Smear Cytology", "DEMO-LAB-2002", today - timedelta(days=3)),
-        ("DEVI-1003", "HPV DNA Screening", "DEMO-LAB-2003", today - timedelta(days=6)),
-        ("DEVI-1006", "Colposcopy Biopsy", "DEMO-LAB-2006", today - timedelta(days=8)),
+        ("1002", "Pap Smear Cytology", "DEMO-LAB-2002", today - timedelta(days=3)),
+        ("1003", "HPV DNA Screening", "DEMO-LAB-2003", today - timedelta(days=6)),
+        ("1006", "Colposcopy Biopsy", "DEMO-LAB-2006", today - timedelta(days=8)),
     ]
 
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)

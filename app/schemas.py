@@ -69,7 +69,7 @@ class ReportUploadResponse(BaseModel):
 
 
 class PatientCreateRequest(BaseModel):
-    patient_id: str = Field(..., pattern=r"^DEVI-[A-Za-z0-9_-]{3,20}$")
+    patient_id: str = Field(..., pattern=r"^\d{4}$")
     patient_name: str = Field(..., min_length=2, max_length=140)
     phone_number: str = Field(..., min_length=10, max_length=20)
     birth_year: int = Field(..., ge=1920, le=2015)
