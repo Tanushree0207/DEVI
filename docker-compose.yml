@@ -1,0 +1,19 @@
+services:
+  devi:
+    build: .
+    container_name: devi-app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /app/secrets/devi-service-account.json
+      HF_HOME: /root/.cache/huggingface
+    volumes:
+      - ./secrets:/app/secrets:ro
+      - whisper-cache:/root/.cache/huggingface
+      - twilio-audio:/app/static/twilio_audio
+
+volumes:
+  whisper-cache:
+  twilio-audio:

@@ -436,6 +436,9 @@ from fastapi.responses import Response, FileResponse
 TWILIO_AUDIO_DIR = Path("static/twilio_audio")
 TWILIO_AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 
+# Keep the selected language for each active phone call.
+TWILIO_CALL_LANGUAGES = {}
+
 
 def twilio_xml(content: str):
     return Response(
@@ -454,7 +457,6 @@ def twilio_base_url(request: Request):
 def create_twilio_audio(text: str, language: str = "en"):
     filename = f"devi_{uuid.uuid4().hex}.wav"
     output_path = TWILIO_AUDIO_DIR / filename
-
     generate_sarvam_audio(text, str(output_path), language)
 
     if not output_path.exists():
@@ -463,7 +465,7 @@ def create_twilio_audio(text: str, language: str = "en"):
     return filename
 
 
-def twilio_play_and_listen(filename: str, base_url: str):
+def twilio_play_and_listen(filename: str, base_url: str, language: str = "en"):
     audio_url = html.escape(
         f"{base_url}/twilio/audio/{filename}",
         quote=True
@@ -474,13 +476,15 @@ def twilio_play_and_listen(filename: str, base_url: str):
         quote=True
     )
 
+    speech_language = "kn-IN" if language == "kn" else "en-IN"
+
     return (
         f'<Gather input="speech" action="{action_url}" '
-        'method="POST" language="en-IN" speechTimeout="auto" '
-        'actionOnEmptyResult="true" timeout="8">'
+        f'method="POST" language="{speech_language}" '
+        'speechTimeout="auto" actionOnEmptyResult="true" timeout="8">'
         f'<Play>{audio_url}</Play>'
         '</Gather>'
-        '<Say voice="alice">I could not hear you, amma. Please try again.</Say>'
+        '<Say voice="alice">I could not hear you. Please try again.</Say>'
         '<Redirect method="POST">/twilio/voice</Redirect>'
     )
 
@@ -503,18 +507,54 @@ async def twilio_audio(filename: str):
 @app.post("/twilio/voice")
 async def twilio_voice(request: Request):
     try:
+        form = await request.form()
+        call_sid = str(form.get("CallSid", "devi-phone-call"))
+
+        # Initial call: offer language selection.
+        if call_sid not in TWILIO_CALL_LANGUAGES:
+            greeting = (
+                "Namaskara amma. Welcome to Devi. "
+                "For English, press 1. "
+                "Kannadadalli maatanaadalu, dayavittu 2 ottiri."
+            )
+
+            filename = create_twilio_audio(greeting, "en")
+            base_url = twilio_base_url(request)
+
+            action_url = html.escape(
+                f"{base_url}/twilio/language",
+                quote=True
+            )
+
+            return twilio_xml(
+                f'<Gather input="dtmf" numDigits="1" '
+                f'action="{action_url}" method="POST" timeout="8">'
+                f'<Play>{base_url}/twilio/audio/{filename}</Play>'
+                '</Gather>'
+                '<Say voice="alice">Please press 1 for English or 2 for Kannada.</Say>'
+                '<Redirect method="POST">/twilio/voice</Redirect>'
+            )
+
+        language = TWILIO_CALL_LANGUAGES[call_sid]
+
         greeting = (
+            "Namaskara amma. Naanu Devi. "
+            "Nimma reports, hospital visits mattu treatment bagge "
+            "sahaaya maadalu naanu illiddene. "
+            "Nimage yaava sahaaya beku?"
+            if language == "kn"
+            else
             "Namaskara amma. I am Devi. "
             "I can help you with your reports, hospital visits, "
             "and questions about your treatment. "
             "Please tell me how I can help you today."
         )
 
-        filename = create_twilio_audio(greeting, "en")
+        filename = create_twilio_audio(greeting, language)
         base_url = twilio_base_url(request)
 
         return twilio_xml(
-            twilio_play_and_listen(filename, base_url)
+            twilio_play_and_listen(filename, base_url, language)
         )
 
     except Exception as e:
@@ -522,6 +562,45 @@ async def twilio_voice(request: Request):
         return twilio_xml(
             '<Say voice="alice">Sorry amma, something went wrong. Please try again.</Say>'
             '<Hangup/>'
+        )
+
+
+@app.post("/twilio/language")
+async def twilio_language(request: Request):
+    try:
+        form = await request.form()
+        call_sid = str(form.get("CallSid", "devi-phone-call"))
+        digit = str(form.get("Digits", "")).strip()
+
+        if digit == "2":
+            language = "kn"
+            greeting = (
+                "Namaskara amma. Naanu Devi. "
+                "Nimma reports, hospital visits mattu treatment bagge "
+                "sahaaya maadalu naanu illiddene. "
+                "Nimage yaava samasye ide?"
+            )
+        else:
+            language = "en"
+            greeting = (
+                "Hello amma. I am Devi. "
+                "I can help you with your reports, hospital visits, "
+                "and treatment questions. How can I help you today?"
+            )
+
+        TWILIO_CALL_LANGUAGES[call_sid] = language
+
+        filename = create_twilio_audio(greeting, language)
+        base_url = twilio_base_url(request)
+
+        return twilio_xml(
+            twilio_play_and_listen(filename, base_url, language)
+        )
+
+    except Exception as e:
+        print("TWILIO LANGUAGE ERROR:", str(e))
+        return twilio_xml(
+            '<Say voice="alice">Sorry amma, something went wrong.</Say><Hangup/>'
         )
 
 
@@ -533,19 +612,30 @@ async def twilio_process(request: Request):
         speech = str(form.get("SpeechResult", "")).strip()
         call_sid = str(form.get("CallSid", "devi-phone-call"))
 
+        language = TWILIO_CALL_LANGUAGES.get(call_sid, "en")
+
         if not speech:
-            reply = "Sorry amma, I did not catch that. Could you please say it again?"
+            reply = (
+                "Kshamisi amma, nimma maatu sariyagi kelisalilla. "
+                "Dayavittu matte heli."
+                if language == "kn"
+                else
+                "Sorry amma, I did not catch that. Could you please say it again?"
+            )
         else:
-            result = send_to_dialogflow(speech, call_sid, "en")
+            result = send_to_dialogflow(speech, call_sid, language)
             reply = result.get("devi_response") or (
+                "Kshamisi amma, dayavittu matte heli."
+                if language == "kn"
+                else
                 "Sorry amma, I could not understand that. Could you please try again?"
             )
 
-        filename = create_twilio_audio(reply, "en")
+        filename = create_twilio_audio(reply, language)
         base_url = twilio_base_url(request)
 
         return twilio_xml(
-            twilio_play_and_listen(filename, base_url)
+            twilio_play_and_listen(filename, base_url, language)
         )
 
     except Exception as e:
