@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D.E.V.I. Healthcare Portal — Diagnostic &amp; Referral Coordination</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/portal.css" />
+</head>
+<body>
+  <a href="#portal-main" class="skip-link">Skip to main content</a>
+
+  <header class="portal-header">
+    <div class="portal-header-inner">
+      <div class="portal-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <span class="brand-title">D.E.V.I. Healthcare Portal</span>
+          <span class="brand-sub">Digital Empowerment and Voice-based Intervention</span>
+        </div>
+      </div>
+
+      <nav class="portal-nav" aria-label="Primary">
+        <a href="/" class="nav-link">Patient Voice Demo</a>
+        <div class="system-status-pill" id="portal-health-pill" aria-live="polite">
+          <span class="status-led" aria-hidden="true"></span>
+          <span id="portal-health-text">Checking backend…</span>
+        </div>
+        <div id="user-session-bar" class="user-session-bar is-hidden">
+          <span id="current-user-badge" class="user-badge"></span>
+          <button type="button" id="logout-btn" class="btn btn-outline btn-sm">Sign out</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <div class="demo-notice-strip" role="note">
+    <div class="demo-notice-inner">
+      <strong>Synthetic Demonstration Environment:</strong>
+      All patient records and diagnostic files in this portal are fictional demonstration data.
+      Do not upload or enter real patient medical records.
+    </div>
+  </div>
+
+  <main id="portal-main" class="portal-main" tabindex="-1">
+    <!-- ==================== UNIFIED ROLE-BASED LOGIN VIEW ==================== -->
+    <section id="login-view" class="login-section" aria-labelledby="login-heading">
+      <div class="login-grid">
+        <div class="login-intro">
+          <p class="eyebrow">Connected Referral Navigation</p>
+          <h1 id="login-heading" class="login-title">
+            One shared referral portal for diagnostic labs and hospital doctors.
+          </h1>
+          <p class="login-lead">
+            Updates made here synchronize immediately with D.E.V.I.'s shared patient database,
+            enabling women calling from ordinary phones to check verified report availability and
+            hospital referral guidance in English or Kannada.
+          </p>
+
+          <dl class="role-summary-list">
+            <div class="role-summary-item">
+              <dt>Diagnostic Laboratory Staff</dt>
+              <dd>Verify minimal patient identity by Patient ID, upload PDF/image diagnostic reports, and confirm linkage.</dd>
+            </div>
+            <div class="role-summary-item">
+              <dt>Hospital Doctors &amp; Coordinators</dt>
+              <dd>Review full referral timelines, open authorised diagnostic reports, update referral statuses, mark arrivals, and flag follow-ups.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="login-card">
+          <div class="role-tablist" role="tablist" aria-label="Select portal login role">
+            <button
+              type="button"
+              role="tab"
+              id="tab-diagnostic"
+              class="role-tab is-active"
+              aria-selected="true"
+              aria-controls="login-form-panel"
+              data-role="diagnostic"
+            >
+              Diagnostic Staff Login
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-doctor"
+              class="role-tab"
+              aria-selected="false"
+              aria-controls="login-form-panel"
+              data-role="doctor"
+            >
+              Doctor / Hospital Staff Login
+            </button>
+          </div>
+
+          <div id="login-form-panel" role="tabpanel" aria-labelledby="tab-diagnostic" class="login-panel">
+            <h2 id="login-role-title" class="login-panel-title">Diagnostic Staff Sign In</h2>
+            <p id="login-role-hint" class="login-panel-hint">
+              Restricted scope: search by Patient ID to verify identity and upload diagnostic reports.
+            </p>
+
+            <div id="login-error" class="alert alert-error is-hidden" role="alert"></div>
+
+            <form id="portal-login-form" class="stacked-form" novalidate>
+              <div class="form-field">
+                <label for="login-username">Staff Username</label>
+                <input
+                  id="login-username"
+                  name="username"
+                  type="text"
+                  autocomplete="username"
+                  placeholder="e.g. diag.asha"
+                  required
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="login-password">Password</label>
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                />
+              </div>
+
+              <button type="submit" id="login-submit-btn" class="btn btn-primary btn-full">
+                Sign in to Diagnostic Portal
+              </button>
+            </form>
+
+            <div class="demo-creds-box">
+              <p class="demo-creds-title">Demonstration Usernames</p>
+              <ul>
+                <li><strong>Diagnostic Staff:</strong> <code>diag.asha</code></li>
+                <li><strong>Doctor / Hospital:</strong> <code>dr.kavya</code></li>
+              </ul>
+              <p class="demo-creds-note">
+                Use the demonstration passwords configured in <code>.env</code> / <code>README.md</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DIAGNOSTIC STAFF DASHBOARD ==================== -->
+    <section id="diagnostic-dashboard" class="dashboard-section is-hidden" aria-labelledby="diag-heading">
+      <div class="dashboard-header">
+        <div>
+          <p class="eyebrow">Diagnostic Laboratory Workspace</p>
+          <h1 id="diag-heading" class="dashboard-title">Diagnostic Report Upload &amp; Linkage</h1>
+          <p class="dashboard-subtitle" id="diag-facility-subtitle"></p>
+        </div>
+        <div class="role-scope-note" role="note">
+          Privacy Policy: Diagnostic accounts see minimum patient identity details only. Doctor clinical notes are restricted.
+        </div>
+      </div>
+
+      <div class="diag-grid">
+        <!-- Left column: Search + Minimum Patient Card + Upload Form -->
+        <div class="diag-left">
+          <div class="panel-card">
+            <h2 class="card-heading">1. Locate Patient by Unique Patient ID</h2>
+            <form id="diag-search-form" class="inline-search-form">
+              <label for="diag-patient-search" class="sr-only">Patient ID</label>
+              <input
+                id="diag-patient-search"
+                type="text"
+                placeholder="Enter Patient ID (e.g. DEVI-1001)"
+                autocomplete="off"
+                required
+              />
+              <button type="submit" class="btn btn-primary">Search Patient</button>
+            </form>
+            <div class="quick-id-chips" aria-label="Synthetic demonstration patient IDs">
+              <span>Demo IDs:</span>
+              <button type="button" class="chip-btn" data-diag-pid="DEVI-1001">DEVI-1001</button>
+              <button type="button" class="chip-btn" data-diag-pid="DEVI-1002">DEVI-1002</button>
+              <button type="button" class="chip-btn" data-diag-pid="DEVI-1004">DEVI-1004</button>
+            </div>
+            <div id="diag-search-error" class="alert alert-error is-hidden" role="alert"></div>
+          </div>
+
+          <div id="diag-patient-card" class="panel-card is-hidden" aria-live="polite">
+            <div class="card-heading-row">
+              <h2 class="card-heading">Patient Identity Confirmation</h2>
+              <span id="diag-patient-status-badge" class="status-pill"></span>
+            </div>
+            <dl class="kv-grid">
+              <div>
+                <dt>Patient ID</dt>
+                <dd id="diag-p-id" class="mono-strong"></dd>
+              </div>
+              <div>
+                <dt>Patient Name</dt>
+                <dd id="diag-p-name"></dd>
+              </div>
+              <div>
+                <dt>Preferred Language</dt>
+                <dd id="diag-p-lang"></dd>
+              </div>
+              <div>
+                <dt>Referring Hospital</dt>
+                <dd id="diag-p-ref"></dd>
+              </div>
+              <div>
+                <dt>Diagnostic Centre</dt>
+                <dd id="diag-p-centre"></dd>
+              </div>
+              <div>
+                <dt>Linked Reports</dt>
+                <dd id="diag-p-count"></dd>
+              </div>
+            </dl>
+          </div>
+
+          <div id="diag-upload-card" class="panel-card is-hidden">
+            <h2 class="card-heading">2. Upload &amp; Link Diagnostic Report</h2>
+            <div id="diag-upload-feedback" class="alert is-hidden" role="status" aria-live="polite"></div>
+
+            <form id="diag-upload-form" class="stacked-form">
+              <input type="hidden" id="upload-patient-id" name="patient_id" />
+
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label for="upload-report-type">Report Type</label>
+                  <select id="upload-report-type" name="report_type" required>
+                    <option value="Pap Smear Cytology">Pap Smear Cytology</option>
+                    <option value="HPV DNA Screening">HPV DNA Screening</option>
+                    <option value="Colposcopy Biopsy">Colposcopy Biopsy</option>
+                    <option value="Histopathology Report">Histopathology Report</option>
+                    <option value="VIA / VILI Screening Summary">VIA / VILI Screening Summary</option>
+                  </select>
+                </div>
+
+                <div class="form-field">
+                  <label for="upload-lab-ref">Lab Reference Number</label>
+                  <input id="upload-lab-ref" name="lab_reference" type="text" placeholder="e.g. LAB-2026-410" />
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label for="upload-specimen-date">Specimen Collection Date</label>
+                  <input id="upload-specimen-date" name="specimen_date" type="date" />
+                </div>
+
+                <div class="form-field">
+                  <label for="upload-file-input">Diagnostic File (PDF, PNG, JPG — max 10 MB)</label>
+                  <input
+                    id="upload-file-input"
+                    name="file"
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="upload-notes">Administrative Lab Metadata / Notes</label>
+                <textarea
+                  id="upload-notes"
+                  name="notes"
+                  rows="2"
+                  placeholder="Optional administrative details (do not enter unverified clinical diagnosis)"
+                ></textarea>
+              </div>
+
+              <div id="upload-progress-wrap" class="upload-progress is-hidden" aria-live="polite">
+                <div class="progress-bar"><div class="progress-bar-fill" id="upload-progress-fill"></div></div>
+                <span id="upload-progress-text">Uploading and verifying file…</span>
+              </div>
+
+              <button type="submit" id="upload-submit-btn" class="btn btn-primary">
+                Upload &amp; Link Report to Patient
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right column: Recent Upload Confirmation & History -->
+        <div class="diag-right">
+          <div class="panel-card">
+            <div class="card-heading-row">
+              <h2 class="card-heading">Diagnostic Report Upload History</h2>
+              <button type="button" id="diag-refresh-history-btn" class="btn btn-outline btn-sm">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <caption class="sr-only">Recent diagnostic reports uploaded and linked to patient IDs</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Patient ID</th>
+                    <th scope="col">Report Type</th>
+                    <th scope="col">File</th>
+                    <th scope="col">Uploaded</th>
+                    <th scope="col">Linkage</th>
+                  </tr>
+                </thead>
+                <tbody id="diag-history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DOCTOR / HOSPITAL DASHBOARD ==================== -->
+    <section id="doctor-dashboard" class="dashboard-section is-hidden" aria-labelledby="doc-heading">
+      <div class="dashboard-header">
+        <div>
+          <p class="eyebrow">Receiving Hospital &amp; Oncology Coordination</p>
+          <h1 id="doc-heading" class="dashboard-title">Patient Referral &amp; Diagnostic Review</h1>
+          <p class="dashboard-subtitle" id="doc-facility-subtitle"></p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="open-register-modal-btn" class="btn btn-primary">
+            + Register Demo Referral
+          </button>
+          <button type="button" id="doc-refresh-btn" class="btn btn-outline">Refresh</button>
+        </div>
+      </div>
+
+      <!-- KPI Status Summary Strip -->
+      <div class="kpi-grid" aria-label="Referral status summary">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Referrals</span>
+          <strong class="kpi-value" id="kpi-total">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Referred</span>
+          <strong class="kpi-value" id="kpi-referred">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Awaiting Report</span>
+          <strong class="kpi-value" id="kpi-awaiting">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Report Available</span>
+          <strong class="kpi-value" id="kpi-report-avail">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Appt. Scheduled</span>
+          <strong class="kpi-value" id="kpi-appt">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Patient Arrived</span>
+          <strong class="kpi-value" id="kpi-arrived">0</strong>
+        </div>
+        <div class="kpi-card kpi-card-warn">
+          <span class="kpi-label">Follow-up Required</span>
+          <strong class="kpi-value" id="kpi-followup">0</strong>
+        </div>
+      </div>
+
+      <!-- Search & Filter Controls -->
+      <div class="panel-card filter-bar">
+        <form id="doc-filter-form" class="filter-form">
+          <div class="form-field grow">
+            <label for="doc-search-input">Search Patient ID, Name, or Referring Hospital</label>
+            <input
+              id="doc-search-input"
+              type="search"
+              placeholder="e.g. DEVI-1001 or Lakshmi"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="doc-status-filter">Referral Status</label>
+            <select id="doc-status-filter">
+              <option value="">All Statuses</option>
+              <option value="Referred">Referred</option>
+              <option value="Awaiting diagnostic report">Awaiting diagnostic report</option>
+              <option value="Report available">Report available</option>
+              <option value="Appointment scheduled">Appointment scheduled</option>
+              <option value="Patient arrived">Patient arrived</option>
+              <option value="Follow-up required">Follow-up required</option>
+            </select>
+          </div>
+
+          <div class="checkbox-filters">
+            <label class="checkbox-label">
+              <input type="checkbox" id="doc-pending-only" />
+              <span>Pending Arrivals</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="doc-followup-only" />
+              <span>Follow-up Flagged</span>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Apply</button>
+        </form>
+      </div>
+
+      <div class="doctor-workspace-grid">
+        <!-- Patient Referral Table -->
+        <div class="panel-card">
+          <h2 class="card-heading">Referral Queue</h2>
+          <div id="doc-table-error" class="alert alert-error is-hidden" role="alert"></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <caption class="sr-only">Patient referrals, diagnostic report counts, arrival status, and follow-up flags</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Patient</th>
+                  <th scope="col">Referring Facility</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Reports</th>
+                  <th scope="col">Appointment</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody id="doc-patients-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Patient Referral Detail & Action Panel -->
+        <aside class="panel-card detail-drawer" id="doc-detail-panel" aria-live="polite">
+          <div id="doc-detail-empty" class="empty-detail">
+            <h2 class="card-heading">Patient Referral Details</h2>
+            <p>Select a patient from the referral queue to inspect reports, confirm hospital arrival, or update referral status.</p>
+          </div>
+
+          <div id="doc-detail-content" class="is-hidden">
+            <div class="card-heading-row">
+              <div>
+                <h2 class="card-heading" id="det-patient-name"></h2>
+                <p class="mono-sub" id="det-patient-id"></p>
+              </div>
+              <span id="det-status-badge" class="status-pill"></span>
+            </div>
+
+            <dl class="kv-grid">
+              <div>
+                <dt>Registered Phone</dt>
+                <dd id="det-phone"></dd>
+              </div>
+              <div>
+                <dt>Preferred Language</dt>
+                <dd id="det-lang"></dd>
+              </div>
+              <div>
+                <dt>Referring Hospital</dt>
+                <dd id="det-ref-hosp"></dd>
+              </div>
+              <div>
+                <dt>Receiving Hospital</dt>
+                <dd id="det-rec-hosp"></dd>
+              </div>
+              <div>
+                <dt>Referral Date</dt>
+                <dd id="det-ref-date"></dd>
+              </div>
+              <div>
+                <dt>Arrival Status</dt>
+                <dd id="det-arrival"></dd>
+              </div>
+            </dl>
+
+            <div class="detail-subsection">
+              <h3 class="sub-heading">Authorised Diagnostic Reports</h3>
+              <ul id="det-reports-list" class="report-list"></ul>
+            </div>
+
+            <div class="detail-subsection">
+              <h3 class="sub-heading">Update Referral &amp; Follow-up Status</h3>
+              <div id="doc-update-feedback" class="alert is-hidden" role="status" aria-live="polite"></div>
+
+              <form id="doc-update-form" class="stacked-form">
+                <div class="form-row-2">
+                  <div class="form-field">
+                    <label for="upd-status">Referral Status</label>
+                    <select id="upd-status" name="referral_status">
+                      <option value="Referred">Referred</option>
+                      <option value="Awaiting diagnostic report">Awaiting diagnostic report</option>
+                      <option value="Report available">Report available</option>
+                      <option value="Appointment scheduled">Appointment scheduled</option>
+                      <option value="Patient arrived">Patient arrived</option>
+                      <option value="Follow-up required">Follow-up required</option>
+                    </select>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="upd-appt-date">Appointment Date</label>
+                    <input id="upd-appt-date" name="appointment_date" type="date" />
+                  </div>
+                </div>
+
+                <div class="checkbox-row">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="upd-arrived" />
+                    <span>Patient has arrived at receiving hospital</span>
+                  </label>
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="upd-followup" />
+                    <span>Flag for coordinator follow-up</span>
+                  </label>
+                </div>
+
+                <div class="form-field">
+                  <label for="upd-followup-notes">Coordinator Follow-up Notes</label>
+                  <textarea id="upd-followup-notes" rows="2" placeholder="Instructions for ASHA / referral coordinator"></textarea>
+                </div>
+
+                <div class="form-field">
+                  <label for="upd-clinical-notes">Clinician Referral Notes (Doctor-only)</label>
+                  <textarea id="upd-clinical-notes" rows="2" placeholder="Restricted clinical review notes"></textarea>
+                </div>
+
+                <button type="submit" id="doc-save-btn" class="btn btn-primary">Save Referral Update</button>
+              </form>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Native <dialog> for registering a synthetic demo patient referral -->
+  <dialog id="register-patient-dialog" class="modal-dialog" aria-labelledby="reg-dialog-title">
+    <form id="register-patient-form" class="stacked-form" method="dialog">
+      <div class="card-heading-row">
+        <h2 id="reg-dialog-title" class="card-heading">Register Synthetic Demo Referral</h2>
+        <button type="button" id="close-register-modal-btn" class="btn btn-outline btn-sm">Close</button>
+      </div>
+      <div id="reg-error" class="alert alert-error is-hidden" role="alert"></div>
+
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="reg-patient-id">Unique Patient ID</label>
+          <input id="reg-patient-id" required placeholder="e.g. DEVI-1007" pattern="^DEVI-[A-Za-z0-9_-]{3,20}$" />
+        </div>
+        <div class="form-field">
+          <label for="reg-patient-name">Patient Name (Synthetic)</label>
+          <input id="reg-patient-name" required placeholder="e.g. Sunita Devi (Demo)" />
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="reg-phone">Registered Phone</label>
+          <input id="reg-phone" required placeholder="+919000001007" />
+        </div>
+        <div class="form-field">
+          <label for="reg-lang">Preferred Language</label>
+          <select id="reg-lang">
+            <option value="kn">Kannada (kn)</option>
+            <option value="en">English (en)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="reg-birth-year">Birth Year (for voice verification)</label>
+          <input id="reg-birth-year" type="number" min="1920" max="2015" value="1980" required />
+        </div>
+        <div class="form-field">
+          <label for="reg-pin">4-Digit Verification PIN</label>
+          <input id="reg-pin" required pattern="^\d{4}$" placeholder="e.g. 7788" />
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="reg-ref-hosp">Referring Hospital</label>
+          <input id="reg-ref-hosp" required value="Mandya Taluk PHC (Demo)" />
+        </div>
+        <div class="form-field">
+          <label for="reg-rec-hosp">Receiving Hospital</label>
+          <input id="reg-rec-hosp" required value="State Referral Oncology Hospital, Bengaluru (Demo)" />
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="reg-diag-centre">Diagnostic Centre</label>
+          <input id="reg-diag-centre" value="Bengaluru District Diagnostic Centre (Demo)" />
+        </div>
+        <div class="form-field">
+          <label for="reg-ref-date">Referral Date</label>
+          <input id="reg-ref-date" type="date" required />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Create Synthetic Referral Record</button>
+    </form>
+  </dialog>
+
+  <script src="/static/portal.js"></script>
+</body>
+</html>

@@ -1,19 +1,53 @@
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: devi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-devi_db}
+      POSTGRES_USER: ${POSTGRES_USER:-devi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devi_local_postgres_pass}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-devi} -d ${POSTGRES_DB:-devi_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
   devi:
     build: .
     container_name: devi-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "8000:8000"
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       GOOGLE_APPLICATION_CREDENTIALS: /app/secrets/devi-service-account.json
       HF_HOME: /root/.cache/huggingface
+      UPLOAD_DIR: /app/uploads
+      DEVI_DATA_DIR: /app/data
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-devi}:${POSTGRES_PASSWORD:-devi_local_postgres_pass}@db:5432/${POSTGRES_DB:-devi_db}
     volumes:
       - ./secrets:/app/secrets:ro
       - whisper-cache:/root/.cache/huggingface
       - twilio-audio:/app/static/twilio_audio
+      - report-uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
 
 volumes:
+  postgres-data:
   whisper-cache:
   twilio-audio:
+  report-uploads:

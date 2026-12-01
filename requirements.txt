@@ -5,3 +5,7 @@ python-multipart
 google-cloud-dialogflow
 faster-whisper
 sarvamai
+sqlalchemy>=2.0,<3.0
+psycopg[binary]>=3.1,<4.0
+httpx
+pytest

@@ -65,6 +65,14 @@ mithi-v2-flash/
 *.safetensors
 *.npy
 
+# Portal database, uploaded medical files, and local backups
+data/
+uploads/
+*.db
+*.sqlite
+*.sqlite3
+*.before_*
+
 # Python cache and OS files
 __pycache__/
 .DS_Store

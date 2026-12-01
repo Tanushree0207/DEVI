@@ -1,141 +1,232 @@
 # D.E.V.I. — Digital Empowerment and Voice-based Intervention
 
-D.E.V.I. is a voice-first healthcare support system designed to help women navigate the cervical cancer referral journey, from understanding reports and hospital referrals to managing appointments and follow-ups.
+D.E.V.I. is a voice-first healthcare referral support system designed to help women navigate the cervical cancer referral journey after an abnormal screening or suspected diagnosis — connecting patients on ordinary telephones with diagnostic laboratories and receiving hospital doctors through one shared backend and patient database.
 
-## The Problem
+---
 
-Women who receive an abnormal screening result or require further cervical cancer evaluation may face difficulties navigating the referral process. Confusion about reports, hospital visits, appointments, costs, and follow-ups can contribute to delays in accessing care.
+## Key Interfaces
 
-These challenges can be especially difficult for women with limited digital literacy, unreliable internet access, or no smartphone.
+### 1. Patient Voice Assistant (Primary Patient Interface)
+The primary interface for patients is a **telephone call** (accessible on ordinary mobile phones and feature phones without a smartphone or internet access).
+- Supports **English** and **Kannada (`ಕನ್ನಡ`)** with DTMF language routing (`1` for English, `2` for Kannada) over Twilio.
+- Connects callers to the **shared patient database** after identity verification (Patient ID or registered phone number + 4-digit PIN or birth year) to answer:
+  - Whether a diagnostic report has been uploaded
+  - Which hospital they are referred to and current referral status
+  - Scheduled appointment dates and next steps
+  - Forgotten Patient ID recovery after verification
+- Preserves Dialogflow ES conversational guidance for general cervical screening questions, Faster-Whisper (English STT), Sarvam Saaras (Kannada STT), and Sarvam Bulbul TTS (`neha_en_customer` / `chaitra_kn_conversation`).
+- Includes a browser-based **Voice Demonstration Interface** at `/` for live testing and visualization.
 
-## Our Solution
+### 2. Unified D.E.V.I. Healthcare Portal (`/portal`)
+One unified web application with **two role-based logins** backed by the same FastAPI server and patient database:
 
-D.E.V.I. provides a conversational, phone-based voice assistant that allows patients to access healthcare navigation support through a regular phone call.
+- **Diagnostic Staff Login (`diagnostic` role)**
+  - Search patients by unique Patient ID (`DEVI-1001`, etc.)
+  - View **minimum** patient identity details only (doctor clinical notes and private details are restricted)
+  - Upload PDF, PNG, JPG, or JPEG diagnostic reports (validated by extension, MIME type, magic bytes, and size limit)
+  - Link reports to the Patient ID, record report type/metadata, and view upload confirmation and history
+- **Doctor / Hospital Staff Login (`doctor` role)**
+  - View hospital referral queue and KPI counts across all six statuses:
+    `Referred` · `Awaiting diagnostic report` · `Report available` · `Appointment scheduled` · `Patient arrived` · `Follow-up required`
+  - Search and filter pending referrals and coordinator follow-up flags
+  - View full referral details, appointment dates, and authorised diagnostic report upload dates
+  - Open or download authorised report files securely via role-protected endpoints (report files are never exposed as public static assets)
+  - Update referral status, mark patient hospital arrival, schedule appointments, and flag patients requiring coordinator follow-up
 
-Patients can ask questions about:
-- Referral hospitals and directions
-- Appointment dates and hospital visits
-- Pending reports and report collection
-- Diagnostic tests and their purpose
-- Follow-up visits and reminders
-- General concerns and emotional reassurance
+---
 
-The system is designed around accessibility and conversational support in English and Kannada.
+## Shared Patient Database & Portal-to-Voice Integration
 
-## Primary Interface
+- **Database Layer**: Modular SQLAlchemy 2.x ORM (`app/models.py`, `app/database.py`) supporting **PostgreSQL** in Docker Compose and **SQLite** for lightweight local runs.
+- **File Storage**: Diagnostic report files are stored outside the public web root (`UPLOAD_DIR`) using generated UUID filenames; the database stores only file references and metadata.
+- **Voice-to-Database Verification**:
+  - Neither a Patient ID nor a caller phone number alone unlocks sensitive medical/referral details.
+  - Callers must verify identity using their **4-digit verification PIN** or **birth year** (up to 3 attempts per session).
+  - Unverified callers receive non-sensitive general guidance only.
+  - Once verified, updates made by diagnostic staff (report upload) or doctors (appointment date, arrival, status) are immediately reflected in D.E.V.I.'s voice responses.
 
-The primary interface of D.E.V.I. is a telephone call.
-
-It is designed for regular phones, including feature phones, without requiring a smartphone application or internet access on the patient's device.
-
-The browser-based interface in this repository is a demonstration and visualization interface for reviewers. It is not the primary patient interface.
-
-## How It Works
-
-1. A patient calls the D.E.V.I. phone number.
-2. The voice assistant greets the patient and listens to their query.
-3. Speech is converted into text.
-4. Dialogflow identifies the user's intent and generates a response.
-5. Sarvam AI converts the response into speech.
-6. The response is played back to the patient over the call.
+---
 
 ## Technology Stack
 
-- Backend: Python, FastAPI
-- Conversation and intent recognition: Google Dialogflow ES
-- Speech recognition: Faster-Whisper and Sarvam AI speech services
-- Text-to-speech: Sarvam AI Bulbul
-- Telephone integration: Twilio
-- Frontend demonstration: HTML, CSS, JavaScript
+- **Backend**: Python 3.11, FastAPI, Uvicorn, SQLAlchemy 2.x, Psycopg 3
+- **Database**: PostgreSQL 16 (Docker Compose) / SQLite (local fallback)
+- **Conversation & Intent Recognition**: Google Dialogflow ES (English & Kannada projects) + DB-backed referral query engine
+- **Speech Recognition**: Faster-Whisper (English) and Sarvam AI `saaras:v4` (Kannada)
+- **Text-to-Speech**: Sarvam AI `bulbul:v4-flash` (`neha_en_customer`, `chaitra_kn_conversation`)
+- **Telephone Integration**: Twilio Programmable Voice (`/twilio/voice`, `/twilio/language`, `/twilio/process`)
+- **Frontend**: HTML, CSS, JavaScript (`/` Voice Demo and `/portal` Unified Healthcare Portal)
+- **Containers**: Docker & Docker Compose
+
+---
+
+## Architecture Overview
+
+```text
+Telephone Caller (Twilio) / Web Voice Demo (/)
+                  │
+                  ▼
+      FastAPI Backend (app/main.py)
+   ┌──────────────┼──────────────┐
+   ▼              ▼              ▼
+Voice/Twilio   Portal APIs    Static UI
+(/chat, /voice, (/api/auth,   (/, /portal)
+ /twilio/*)     /api/diagnostic,
+   │            /api/doctor)
+   │              │
+   ▼              ▼
+Shared Patient Database (PostgreSQL / SQLite)
++ Private Report File Storage (UPLOAD_DIR)
+```
+
+---
 
 ## Project Structure
 
-    DEVI/
-    ├── app/
-    │   └── main.py
-    ├── frontend/
-    │   ├── index.html
-    │   ├── app.js
-    │   └── styles.css
-    ├── requirements.txt
-    ├── .env.example
-    └── README.md
+```text
+DEVI/
+├── app/
+│   ├── __init__.py
+│   ├── auth.py               # PBKDF2 password/PIN hashing, HMAC bearer tokens, RBAC
+│   ├── config.py             # Environment configuration and demo-mode checks
+│   ├── database.py           # SQLAlchemy engine, session lifecycle, health checks
+│   ├── init_db.py            # Standalone DB schema & seed CLI
+│   ├── main.py               # FastAPI app, voice/Twilio routes, router registration
+│   ├── models.py             # User, Patient, DiagnosticReport, CallSession ORM models
+│   ├── schemas.py            # Role-scoped Pydantic request/response schemas
+│   ├── seed.py               # Idempotent synthetic demo data seeding
+│   ├── storage.py            # Magic-byte & size-validated private report storage
+│   ├── voice_service.py      # Caller verification & DB-backed EN/KN voice responses
+│   └── routers/
+│       ├── auth_router.py
+│       ├── diagnostic_router.py
+│       ├── doctor_router.py
+│       └── voice_router.py
+├── frontend/
+│   ├── index.html            # Voice assistant demo interface
+│   ├── styles.css
+│   ├── app.js
+│   ├── portal.html           # Unified Diagnostic & Doctor healthcare portal
+│   ├── portal.css
+│   └── portal.js
+├── tests/
+│   └── test_devi_integration.py
+├── Dockerfile
+├── docker-compose.yml
+├── requirements.txt
+├── .env.example
+└── README.md
+```
 
-## Setup and Installation
+---
 
-### 1. Clone the repository
+## Setup and Running the Application
 
-    git clone https://github.com/Tanushree0207/DEVI.git
-    cd DEVI
+### Option A: Docker Compose (Recommended)
 
-### 2. Create and activate a virtual environment
+1. Copy the environment template and fill in your credentials (optional for demo mode):
 
-    python3 -m venv venv
-    source venv/bin/activate
+   ```bash
+   cp .env.example .env
+   ```
 
-### 3. Install dependencies
+2. Place your Google service-account JSON file inside `secrets/devi-service-account.json` if using Dialogflow.
 
-    pip install -r requirements.txt
+3. Build and start PostgreSQL + the FastAPI backend + frontend:
 
-### 4. Configure environment variables
+   ```bash
+   docker compose up --build
+   ```
 
-Create your local environment file:
+4. Access the application:
+   - Patient Voice Demo: `http://localhost:8000/`
+   - Unified Healthcare Portal: `http://localhost:8000/portal`
+   - Health Check: `http://localhost:8000/health`
 
-    cp .env.example .env
+Database records persist in the `postgres-data` volume and uploaded diagnostic files persist in the `report-uploads` volume across container restarts.
 
-Configure these values in your .env file:
+### Option B: Local Python Setup
 
-- SARVAM_API_KEY: Your Sarvam AI API key
-- GOOGLE_CLOUD_PROJECT: Your English Dialogflow project ID
-- GOOGLE_CLOUD_PROJECT_KN: Your Kannada Dialogflow project ID
-- GOOGLE_APPLICATION_CREDENTIALS: Path to your Google service-account JSON file
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+python -m app.init_db
+python -m uvicorn app.main:app --reload
+```
 
-Place your Google service-account file inside the secrets/ directory.
+---
 
-Never commit .env, API keys, or service-account credentials to GitHub.
+## Environment Variables & External APIs
 
-### 5. Run the backend
+See `.env.example` for all supported variables:
+- `SARVAM_API_KEY`: Required for live Sarvam TTS (`bulbul:v4-flash`) and Kannada STT (`saaras:v4`).
+- `GOOGLE_CLOUD_PROJECT`: English Dialogflow ES project ID.
+- `GOOGLE_CLOUD_PROJECT_KN`: Kannada Dialogflow ES project ID.
+- `GOOGLE_APPLICATION_CREDENTIALS`: Path to Google service-account JSON inside `secrets/`.
+- `DATABASE_URL`: PostgreSQL URL in Docker Compose; defaults to SQLite (`./data/devi.db`) locally.
+- `AUTH_SECRET_KEY`: Random hex secret used to sign portal bearer tokens.
+- `UPLOAD_DIR`: Private directory where diagnostic files are stored.
+- `SEED_DEMO_DATA`, `DEMO_DIAGNOSTIC_PASSWORD`, `DEMO_DOCTOR_PASSWORD`: Controls synthetic demo data seeding.
 
-    python -m uvicorn app.main:app --reload
+If external AI/telephony keys are omitted, the backend starts in **demo mode**, keeping the portal, database, authentication, report uploads, and verified patient lookup operational while clearly reporting integration status at `/health`.
 
-The backend will be available at:
+Never commit `.env`, `secrets/`, service-account files, API keys, or real patient data to GitHub.
 
-    http://127.0.0.1:8000
+---
 
-## Telephone Demonstration
+## Synthetic Demonstration Credentials & Sample Patients
 
-The telephone integration uses Twilio to connect incoming calls to the FastAPI backend.
+All seeded records are **synthetic demonstration data only** (no real patient information):
 
-To test the telephone flow:
+| Portal Role | Username | Password Source |
+| --- | --- | --- |
+| Diagnostic Staff | `diag.asha` | `DEMO_DIAGNOSTIC_PASSWORD` in `.env` (`.env.example`: `DeviDiag!Demo2026`) |
+| Doctor / Hospital Staff | `dr.kavya` | `DEMO_DOCTOR_PASSWORD` in `.env` (`.env.example`: `DeviDoc!Demo2026`) |
+
+Sample synthetic patients seeded for testing voice verification & portal workflows:
+- `DEVI-1001` — Lakshmi Devi (Demo), Kannada (`kn`), Phone `+919000001001`, PIN `1122`, Birth Year `1978`, Status: `Awaiting diagnostic report`
+- `DEVI-1002` — Meenakshi Gowda (Demo), English (`en`), Phone `+919000001002`, PIN `2233`, Birth Year `1982`, Status: `Report available` (sample PDF pre-linked)
+- `DEVI-1003` — Kavitha Rao (Demo), Kannada (`kn`), Phone `+919000001003`, PIN `3344`, Birth Year `1975`, Status: `Appointment scheduled`
+- `DEVI-1004` — Shanthamma Patil (Demo), Kannada (`kn`), Phone `+919000001004`, PIN `4455`, Birth Year `1969`, Status: `Referred`
+- `DEVI-1005` — Radha Nair (Demo), English (`en`), Phone `+919000001005`, PIN `5566`, Birth Year `1986`, Status: `Patient arrived`
+- `DEVI-1006` — Parvati Shetty (Demo), Kannada (`kn`), Phone `+919000001006`, PIN `6677`, Birth Year `1973`, Status: `Follow-up required`
+
+---
+
+## Telephone Demonstration (Twilio)
 
 1. Configure a Twilio phone number.
-2. Expose the locally running backend using a public HTTPS tunnel.
-3. Set the Twilio incoming-call webhook to:
+2. Expose the running backend over HTTPS (e.g., via a tunnel).
+3. Set the Twilio incoming-call webhook to `https://YOUR-PUBLIC-URL/twilio/voice` (`HTTP POST`).
+4. Press `1` for English or `2` for Kannada, then ask general questions or check verified patient referral/report status.
 
-       https://YOUR-PUBLIC-URL/twilio/voice
+---
 
-4. Set the webhook method to HTTP POST.
-5. Call the configured Twilio number.
+## Running Automated Tests
 
-A valid Twilio account, phone number, and applicable calling permissions are required. Trial accounts may have additional restrictions.
+```bash
+DEVI_SKIP_WHISPER_PRELOAD=true ./venv/bin/pytest -v
+```
 
-## Demonstration and Scope
+---
 
-This repository contains a working prototype intended to demonstrate the D.E.V.I. voice-assistance concept.
+## Implemented vs. Planned Features & Current Limitations
 
-The prototype is not a production healthcare system. It does not replace medical professionals, clinical diagnosis, or emergency services. It does not establish a live integration with hospital information systems.
+### Implemented
+- Unified portal (`/portal`) with role-based login (`diagnostic` and `doctor`), PBKDF2 password hashing, and signed bearer tokens.
+- Shared SQLAlchemy database (`patients`, `diagnostic_reports`, `users`, `call_sessions`) with PostgreSQL Compose config and SQLite local support.
+- Secure PDF/PNG/JPEG upload validation and private storage outside `/static`.
+- Doctor dashboard search, status filtering across all 6 referral stages, arrival marking, appointment updates, follow-up flagging, and authenticated report open/download.
+- Voice-to-database integration across `/chat`, `/voice`, `/voice-reply`, `/twilio/*`, and `/api/voice/*` with PIN/birth-year identity verification and English/Kannada responses.
 
-Demonstrations should use fictional patient information only. Do not enter real patient medical records or personally identifiable health information.
-
-## Future Scope
-
-- More robust multilingual voice conversations
-- Improved speech recognition in noisy environments
-- Patient-specific referral and appointment tracking
-- Integration with healthcare providers and diagnostic laboratories
-- Follow-up coordination and referral completion support
-- Accessibility improvements for diverse patient needs
+### Current Limitations & Future Scope
+- This is a prototype demonstration system, **not** a production clinical record platform and does not claim HIPAA/ABDM regulatory compliance or live hospital EMR/HIS integration.
+- Automated outbound reminder calls/SMS to patients flagged for follow-up are planned for future development.
+- Multi-facility tenant isolation and Alembic versioned migrations are planned for future iterations.
+- Do not enter real patient medical records or personally identifiable health information.
 
 ## Disclaimer
 
-D.E.V.I. is a prototype developed for demonstration and hackathon purposes. Its responses are informational and navigational, not medical advice. Patients should consult qualified healthcare professionals for medical decisions.
+D.E.V.I. is a prototype developed for demonstration purposes. Its responses are informational and navigational, not medical advice or clinical diagnosis. Patients should consult qualified healthcare professionals for medical decisions.

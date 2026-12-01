@@ -13,11 +13,13 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY frontend ./frontend
 
-RUN mkdir -p /app/static/twilio_audio
+RUN mkdir -p /app/static/twilio_audio /app/uploads /app/data
 
 ENV PYTHONUNBUFFERED=1
 ENV HF_HOME=/root/.cache/huggingface
 ENV GOOGLE_APPLICATION_CREDENTIALS=/app/secrets/devi-service-account.json
+ENV UPLOAD_DIR=/app/uploads
+ENV DEVI_DATA_DIR=/app/data
 
 EXPOSE 8000
 
